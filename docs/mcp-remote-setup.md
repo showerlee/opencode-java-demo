@@ -175,6 +175,89 @@ await tools["java-demo-mcp-remote"].create_product({
 });
 ```
 
+### 3.3 Through OpenCode prompts (prompt mode)
+
+Prompt mode is the normal TUI prompt: you describe the outcome in plain
+language and the agent chooses the `java-demo-mcp-remote` tools for you. You do
+not write Code Mode JavaScript.
+
+Start from the project root so both server entries are discovered, then open the
+TUI:
+
+```bash
+cd /Users/tianbaobao/Desktop/opencode/repo/opencode-java-demo
+opencode
+```
+
+Confirm the connection with `/mcps`:
+
+```text
+✓ java-demo-mcp         connected
+✓ java-demo-mcp-remote  connected
+```
+
+Then paste one of the prompts below. **Name the server explicitly** so the agent
+routes the call to the remote transport instead of the local one.
+
+Read-only:
+
+```text
+Use java-demo-mcp-remote to call health_check, then list every product with its
+id, name, and price.
+```
+
+```text
+Using java-demo-mcp-remote, call say_hello and greet and show the exact
+responses.
+```
+
+Write round-trip:
+
+```text
+Using java-demo-mcp-remote, create a product named "PromptCheck" with
+description "prompt-mode test" and price 2.50. Then fetch it by id to confirm,
+delete it, and report the id, the create/get/delete status codes, and the final
+product count.
+```
+
+Cross-check local vs remote:
+
+```text
+List all products through java-demo-mcp and through java-demo-mcp-remote, then
+tell me whether the two results are identical.
+```
+
+Expected tool output looks like:
+
+```text
+GET /products -> 200
+[ { "id": 1, "name": "Laptop", ... }, ... ]
+```
+
+```text
+POST /products -> 201   (id 7)
+GET /products/7 -> 200
+DELETE /products/7 -> 204
+final count -> 4
+```
+
+How to confirm the prompt really used the remote transport:
+
+- The prompt names `java-demo-mcp-remote`; if unsure, ask the agent
+  *"Which server namespace did you call?"* It should answer
+  `java-demo-mcp-remote` / `tools["java-demo-mcp-remote"]`.
+- The TUI shows the tool call, including the server namespace.
+- **Force remote-only:** temporarily add `"disabled": true` to `java-demo-mcp`
+  in `opencode.json`, run `/reload`, and repeat the prompt. The remote server
+  still answers; remove `"disabled": true` afterward.
+- The HTTP process must be up:
+  `curl -s http://10.110.16.4:3001/health`.
+
+> **Tools not being called?** OpenCode uses Code Mode by default, so the agent
+> reaches MCP tools through `execute`. If your model will not pick them, set
+> `"codemode": false` on `java-demo-mcp-remote` to put its tools on the
+> provider's native tool list. The prompts above do not change.
+
 ---
 
 ## 4. Operations
