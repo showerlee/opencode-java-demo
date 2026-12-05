@@ -33,13 +33,12 @@
       },
       "java-demo-mcp-remote": {
         "type": "remote",
-        "url": "https://mcp.example.com/mcp",
+        "url": "http://10.110.16.4:3001/mcp",
         "protocol": "legacy",
         "oauth": false,
         "headers": {
-          "Authorization": "Bearer {env:MCP_AUTH_TOKEN}"
-        },
-        "disabled": true
+          "Authorization": "Bearer {file:~/.config/opencode/mcp-token}"
+        }
       }
     }
   }
