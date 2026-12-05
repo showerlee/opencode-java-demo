@@ -7,7 +7,7 @@ values, commands, and verification results.
 - **Outcome:** both the local `java-demo-mcp` and the new
   `java-demo-mcp-remote` are connected; the local server was not modified.
 - **Date:** 2026-12-05
-- **Host:** `lizhenyudeMacBook-Pro.local` (`10.110.16.4`)
+- **Host:** `xxxMacBook-Pro.local` (`10.110.16.4` or `127.0.0.1`)
 - **Project:** `/Users/tianbaobao/Desktop/opencode/repo/opencode-java-demo`
 
 ---
