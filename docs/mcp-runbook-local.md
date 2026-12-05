@@ -1,8 +1,11 @@
-# Runbook — `java-demo-mcp` (OpenCode V2 ⇄ Spring Boot REST API)
+# Runbook — `java-demo-mcp` (local stdio)
 
-Exposes the local Spring Boot demo API to **OpenCode V2** through the local MCP
-server **`java-demo-mcp`**. Once connected, you can read and write products in
-natural language.
+Exposes the Spring Boot demo API to **OpenCode V2** through the local MCP server
+**`java-demo-mcp`** over **stdio**. Once connected, you can read and write
+products in natural language.
+
+> **Moving MCP off this machine?** See the
+> [remote runbook](./mcp-runbook-remote.md).
 
 > **Seeing `Database is not empty and has no session table`?**
 > That is a legacy-binary problem, not an MCP problem — see
@@ -26,8 +29,10 @@ natural language.
 | File | Purpose |
 | --- | --- |
 | `mcp-server/server.mjs` | The MCP server: 8 tools, proxied to the REST API. |
-| `opencode.json` | Project config; registers the server under `mcp.servers`. |
-| `docs/MCP-RUNBOOK.md` | This document. |
+| `mcp-server/http.mjs` | Remote-only Streamable HTTP wrapper; see the [remote runbook](./mcp-runbook-remote.md). |
+| `opencode.json` | Project config; registers the local server and a disabled remote entry. |
+| `docs/mcp-runbook-local.md` | This document. |
+| `docs/mcp-runbook-remote.md` | Remote deployment. |
 
 ---
 
@@ -46,7 +51,8 @@ Notes for this machine:
 
 - **`opencode` is already V2.** `~/.local/bin/opencode` is a symlink to
   `~/.local/bin/opencode-v2`, and `~/.local/bin` precedes `~/.opencode/bin` on
-  `PATH`. If `opencode --version` ever prints `1.19.x`, see [§6](#6-recovery-database-error).
+  `PATH`. If `opencode --version` ever prints `1.19.x`, see
+  [§6](#6-recovery-database-error).
 - **`OPENCODE_DB` is unset**, so V2 uses its default database,
   `~/.local/share/opencode/opencode.db`. The `opencode-v2.db` file is an
   alternate database, used only if you explicitly set `OPENCODE_DB` to it.
@@ -102,11 +108,11 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
 # → JSON listing the 8 tools
 ```
 
-### 3.3 Register in OpenCode V2
+### 3.3 Register the local server in OpenCode V2
 
 V2 uses **`mcp.servers`** (the V1 flat shape `mcp.<name>` is legacy). The
-actual `opencode.json` also has an unrelated `provider.plus7` block; the MCP
-part is:
+actual `opencode.json` also has an unrelated `provider.plus7` block; the local
+MCP part is:
 
 ```jsonc
 {
@@ -131,6 +137,9 @@ part is:
 - `protocol: "legacy"` — use the stable `initialize` handshake and skip the
   `server/discover` probe (avoids a ~30 s startup wait).
 - `environment` — override the upstream base URL without editing code.
+
+The file also ships a **disabled** `java-demo-mcp-remote` entry; see the
+[remote runbook](./mcp-runbook-remote.md) before enabling it.
 
 To register globally instead:
 
@@ -311,19 +320,22 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
   | node mcp-server/server.mjs
 ```
 
+> For remote failures (`ECONNREFUSED`, `401`, TLS), see the
+> [remote troubleshooting](./mcp-runbook-remote.md#8-troubleshooting).
+
 ---
 
 ## 8. Teardown and security
 
-- **Disable:** add `"disabled": true` to the `java-demo-mcp` entry.
+- **Disable:** add `"disabled": true` to `java-demo-mcp`.
 - **Remove:** delete the `java-demo-mcp` block from `opencode.json`.
 - **Stop the API:** `Ctrl+C` in the `mvn spring-boot:run` terminal.
 - **Undo the V2 symlink:** `rm ~/.local/bin/opencode && hash -r`.
-- The server binds **no port**; it only talks stdio and forwards to the API as
-  an unauthenticated local client. Keep the API on `localhost`.
+- The local transport binds **no port**; it only talks stdio and forwards to the
+  API as an unauthenticated local client. Keep the API on `localhost`.
 - Never log secrets to **stdout** (it would corrupt JSON-RPC); this server logs
-  to **stderr** only. For credentials, use `{env:NAME}` references in
-  `environment` instead of hard-coding them.
+  to **stderr** only. For credentials, use `{env:NAME}` references instead of
+  hard-coding them.
 
 ---
 
